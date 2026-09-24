@@ -28,6 +28,8 @@ that passes the foundry's rules. Everything is simulated; nothing has been fabri
 - Thermo-optic coefficients: water -1e-4/K, SiN 2.45e-5/K, SiO2 0.95e-5/K (typical literature values).
 - Bend loss: conformal transformation with an absorbing frame; mode chosen by power in the core.
 - Coupling: supermode splitting of two strips in water, fitted exponential, integrated over the ring's curvature.
+- Why not 850 nm, where water absorbs least: the kit's grating couplers exist only for the O- and C-band, the sensitivity is three times lower there (35 nm/RIU), so the detection limit improves only 1.7x, and at 850 nm the process loss dominates completely.
+- The 2.2 pm/K thermal drift at 1310 nm is small because water's negative thermo-optic coefficient nearly cancels the nitride's positive one (-1.7e-5 vs +1.5e-5 in n_eff per K); it is therefore sensitive to the assumed coefficients. A clad ring drifts about five times more. That is one more reason for reference rings on the chip.
 - Not modelled: surface chemistry, microfluidics, the loss where the bus crosses the opening edge, fabrication tolerances.
 
 Environments: physics with the cpo-pic venv (femwell); layout with the cornerstone-pic venv (cspdk 1.4.2).
