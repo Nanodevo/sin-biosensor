@@ -10,7 +10,8 @@ that passes the foundry's rules. Everything is simulated; nothing has been fabri
 | 2 | `sensor_physics.py` | How sensitive, how noisy? | 109 nm/RIU bulk, 0.15 nm shift per nm of bound molecular layer, 2.2 pm per kelvin. 0.12 K of drift equals the detection limit. |
 | 3 | `bends.py`, `coupling_and_bends.py` | Radius and gap? | Bend radiation is negligible even at the kit's 25 um minimum; R = 40 um for a 3.3 nm free spectral range. Coupling falls as exp(-4.4 per um of gap); critical coupling at 0.50 um. |
 | 4 | `design.py` | What does the chip look like in the spectrum? | Loaded Q about 98,000, 13 pm linewidth, notch below -40 dB at the critical gap. |
-| 5 | `layout/biosensor_chip.py`, `layout/drc_sin.py` | Layout that a foundry accepts? | Three sensor rings (gaps 0.40/0.50/0.60 um), an open reference without capture chemistry, a clad reference, a loopback; 20 x 20 um cladding-opening rule respected; rule check clean. |
+| 4b | `coupling_1550.py`, `design.py` | And at 1550 nm, where published SiN biosensors run? | Same ring: critical gap 0.38 um (the lossy ring needs 5.5 % coupling per pass), loaded Q about 18,000, 87 pm linewidth, FSR 4.8 nm; bend loss at R 40 still only 0.008 dB/cm. |
+| 5 | `layout/biosensor_chip.py`, `layout/drc_sin.py` | Layout that a foundry accepts? | Two rows, O-band and C-band, so the measurement can settle the wavelength question. Each row: three sensor rings (gaps 0.40/0.50/0.60 um at 1310; 0.28/0.38/0.48 um at 1550), an open reference without capture chemistry, a clad reference, a loopback; 20 x 20 um cladding-opening rule respected; rule check clean. |
 
 ## The five sentences to know by heart
 
@@ -18,7 +19,7 @@ that passes the foundry's rules. Everything is simulated; nothing has been fabri
 2. **Sensitivity and sharpness trade off.** Putting more light into the water makes the ring more sensitive but also more lossy; the product that matters is linewidth divided by sensitivity.
 3. **Once water is tamed, the process decides.** At 1310 nm the waveguide's own loss (sidewall roughness) is as large as the water's, so the detection limit becomes a process number.
 4. **Temperature is the enemy.** A tenth of a kelvin moves the resonance as much as the smallest signal, so the chip carries reference rings: one open but without capture chemistry (cancels temperature and the bulk liquid), one clad.
-5. **The chip measures its own uncertainty.** The gap is the least certain number, so three gaps around the prediction show where critical coupling really lies.
+5. **The chip measures its own uncertainty.** The gap is the least certain number, so three gaps around the prediction show where critical coupling really lies; and both bands are on the chip, so the wavelength question is answered by measurement, not by my model.
 
 ## Methods and assumptions
 - Modes: femwell (finite elements), TE, strip 300 nm thick on thermal oxide, water above (cladding opened).

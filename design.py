@@ -12,32 +12,38 @@ import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
 H = os.path.dirname(os.path.abspath(__file__))
 ld = lambda f: np.loadtxt(os.path.join(H, "data", f), delimiter=",", skiprows=1, ndmin=2)
 phys, fom, bends, cp = ld("physics.csv"), ld("figures_of_merit.csv"), ld("bends.csv"), ld("coupling.csv")
-LAM = 1.31
-p = phys[np.argmin(abs(phys[:, 0] - LAM))]; f = fom[np.argmin(abs(fom[:, 0] - LAM))]
-_, W, NW, KW, NEFF, NG, SW, SS, DT = p
 WG_DB, SNR_DB = 1.0, 60.0
+R = 40.0    # bend radiation negligible at both bands (bends.csv, bends_1550.csv); set by the free spectral range and footprint
 
-# radius: bend radiation is negligible from the kit minimum (25 um) up (bends.csv), so the radius is
-# chosen for the free spectral range (> 3 nm, room to track shifts without wrapping) and footprint
-R = 40.0
-bend_db = float(np.interp(R, bends[:, 0], bends[:, 1]))
-# losses
-a_w = 4 * np.pi * KW / (LAM * 1e-4)
-alpha = SW * a_w + (WG_DB + bend_db) / 4.343                  # 1/cm, power
-L = 2 * np.pi * R                                             # um
-loss_rt = 1 - np.exp(-alpha * L * 1e-4)
-# coupling fit
-kap = np.pi * cp[:, 1] / LAM
-m, b0 = np.polyfit(cp[:, 0] - 0.3, np.log(kap), 1); gamma, k0 = -m, np.exp(b0)
-K = lambda g: np.sin(k0 * np.exp(-gamma * (g - 0.3)) * np.sqrt(2 * np.pi * R / gamma)) ** 2
-gg = np.linspace(0.3, 1.6, 2000); g_c = float(gg[np.argmin(abs(K(gg) - loss_rt))])
-Qi = 2 * np.pi * NG / (LAM * 1e-4 * alpha); FSR = LAM**2 / (NG * L) * 1e3   # nm
-S = LAM * 1e3 * SW / NG
-design = dict(wavelength_um=LAM, width_um=W, radius_um=R, bend_loss_dB_cm=bend_db, gap_critical_um=round(g_c, 3),
-              roundtrip_loss=loss_rt, Q_intrinsic=Qi, Q_loaded=Qi / 2, FSR_nm=FSR, S_nm_per_RIU=S,
-              kappa0_per_um=k0, gamma_per_um=gamma, pm_per_K=float(f[7]), pm_per_nm_layer=float(f[6]), LOD_RIU=float(f[5]))
+def band(LAM, cpfile, bendfile):
+    p = phys[np.argmin(abs(phys[:, 0] - LAM))]; f = fom[np.argmin(abs(fom[:, 0] - LAM))]
+    _, W, NW, KW, NEFF, NG, SW, SS, DT = p
+    bends = ld(bendfile) if os.path.exists(os.path.join(H, "data", bendfile)) else np.array([[R, 0.0]])
+    cp = ld(cpfile)
+    bend_db = float(np.interp(R, bends[:, 0], bends[:, 1]))
+    a_w = 4 * np.pi * KW / (LAM * 1e-4)
+    alpha = SW * a_w + (WG_DB + bend_db) / 4.343
+    L = 2 * np.pi * R; loss_rt = 1 - np.exp(-alpha * L * 1e-4)
+    kap = np.pi * cp[:, 1] / LAM; g0 = cp[0, 0]
+    m, b0 = np.polyfit(cp[:, 0] - g0, np.log(kap), 1); gamma, k0 = -m, np.exp(b0)
+    K = lambda g: np.sin(k0 * np.exp(-gamma * (g - g0)) * np.sqrt(2 * np.pi * R / gamma)) ** 2
+    gg = np.linspace(0.25, 2.0, 4000); g_c = float(gg[np.argmin(abs(K(gg) - loss_rt))])   # 0.25 um = the guidelines' minimum gap; below g0 the fit is extrapolated
+    Qi = 2 * np.pi * NG / (LAM * 1e-4 * alpha); FSR = LAM**2 / (NG * L) * 1e3
+    S = LAM * 1e3 * SW / NG
+    d = dict(wavelength_um=LAM, width_um=W, radius_um=R, bend_loss_dB_cm=bend_db, gap_critical_um=round(g_c, 2),
+             roundtrip_loss=loss_rt, Q_intrinsic=Qi, Q_loaded=Qi / 2, FSR_nm=FSR, S_nm_per_RIU=S, kappa0_per_um=k0, gamma_per_um=gamma,
+             gap0_um=g0, pm_per_K=float(f[7]), pm_per_nm_layer=float(f[6]), LOD_RIU=float(f[5]), K_equal_LOD=float(f[8]))
+    return d, dict(K=K, alpha=alpha, L=L, NG=NG, SW=SW, DT=DT, cp=cp, kap=kap, bends=bends, f=f, S=S)
+
+D13, X13 = band(1.31, "coupling.csv", "bends.csv")
+design = dict(D13)
+design["c_band"] = band(1.55, "coupling_1550.csv", "bends_1550.csv")[0] if os.path.exists(os.path.join(H, "data/coupling_1550.csv")) else None
 json.dump(design, open(os.path.join(H, "data/design.json"), "w"), indent=1)
-for k, v in design.items(): print(f"{k:18s} {v:.4g}" if isinstance(v, float) else f"{k:18s} {v}")
+for name, d in (("O-band 1310", D13), ("C-band 1550", design["c_band"])):
+    if d: print(name, {k: (round(v, 4) if isinstance(v, float) else v) for k, v in d.items()})
+LAM = 1.31; K, alpha, L, NG, SW, DT, cp, kap, bends, f, S = (X13[k] for k in ("K", "alpha", "L", "NG", "SW", "DT", "cp", "kap", "bends", "f", "S"))
+gamma, g_c, loss_rt = D13["gamma_per_um"], D13["gap_critical_um"], D13["roundtrip_loss"]
+gg = np.linspace(0.3, 1.6, 2000)
 
 def T(dl_nm, g, dn_eff=0.0):
     r, a = np.sqrt(1 - K(g)), np.exp(-alpha * L * 1e-4 / 2)
