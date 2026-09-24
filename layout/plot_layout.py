@@ -24,3 +24,18 @@ x0 = bb.left + 254 - 60   # first ring
 axes[1].set_xlim(bb.left + 70, bb.left + 190); axes[1].set_ylim(bb.bottom - 20, bb.bottom + 110); axes[1].set_aspect("equal")
 axes[1].set(xlabel="x (µm)", title="(b) one sensor ring under its opening")
 fig.tight_layout(); fig.savefig(os.path.join(H, "../img/fig4_layout.png"), dpi=170)
+# the two panels as separate images for slides
+for k, (xl, yl, name, size) in enumerate([(axes[0].get_xlim(), axes[0].get_ylim(), "layout_overview", (9.5, 4.0)), (axes[1].get_xlim(), axes[1].get_ylim(), "layout_zoom", (4.2, 4.2))]):
+    f2, a2 = plt.subplots(figsize=size)
+    for li, (col, al, nm) in style.items():
+        idx = ly.find_layer(*li)
+        if idx is None: continue
+        it = top.begin_shapes_rec(idx)
+        while not it.at_end():
+            poly = it.shape().polygon.transformed(it.trans()).to_dtype(ly.dbu)
+            a2.add_patch(Polygon([(p.x, p.y) for p in poly.each_point_hull()], closed=True, fc=col, ec="none", alpha=al)); it.next()
+        if k == 0: a2.plot([], [], color=col, lw=6, alpha=al, label=nm)
+    a2.set_xlim(xl); a2.set_ylim(yl); a2.set_aspect("equal"); a2.set(xlabel="x (µm)", ylabel="y (µm)")
+    if k == 0: a2.legend(loc="lower right", fontsize=7); a2.set_title("O-band row (bottom) and C-band row (top): S1–S3, REF_O, REF_C, loopback", fontsize=10)
+    else: a2.set_title("one sensor ring under its cladding opening", fontsize=10)
+    f2.tight_layout(); f2.savefig(os.path.join(H, f"../img/{name}.png"), dpi=170)
