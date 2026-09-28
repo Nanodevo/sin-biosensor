@@ -81,8 +81,8 @@ dn_b = SW * 1e-4; dn_T = DT * 0.5
 fig, ax = plt.subplots(1, 2, figsize=(11, 3.9))
 ax[0].plot(dl * 1e3, 10*np.log10(T(dl, g_c)), color=C["grey"], label="sensor, start")
 ax[0].plot(dl * 1e3, 10*np.log10(T(dl, g_c, dn_b + dn_T)), color=C["amber"], label="sensor: sample + 0.5 K")
-ax[0].plot(dl * 1e3, 10*np.log10(T(dl, g_c, dn_T)), color=C["navy"], ls="--", label="open reference, no capture layer: 0.5 K only")
-ax[0].set(xlabel="detuning (pm)", ylabel="transmission (dB)", title="(a) a 10$^{-4}$ RIU sample and a 0.5 K drift"); ax[0].legend(fontsize=8)
+ax[0].plot(dl * 1e3, 10*np.log10(T(dl, g_c, dn_T)), color=C["navy"], ls="--", label="open reference: 0.5 K only")
+ax[0].set(xlabel="detuning (pm)", ylabel="transmission (dB)", title="(a) a 10$^{-4}$ RIU sample and a 0.5 K drift"); ax[0].legend(fontsize=8, loc="center right")  # right half is empty below -5 dB
 temps = np.linspace(0, 1, 50)
 ax[1].plot(temps, f[7] * temps, color=C["navy"], label="drift of one ring (pm)")
 ax[1].axhline(f[5] * S * 1e3, color=C["amber"], ls="--", label="shift at the detection limit (pm)")
